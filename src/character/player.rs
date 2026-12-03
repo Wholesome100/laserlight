@@ -1,5 +1,7 @@
 use avian3d::{parry::math::Vector3, prelude::*};
-use bevy::prelude::*;
+use bevy::{
+    camera::visibility::RenderLayers, color::palettes::tailwind, light::NotShadowCaster, prelude::*,
+};
 
 use bevy_enhanced_input::prelude::*;
 
@@ -17,7 +19,7 @@ impl Default for CameraSensitivity {
     }
 }
 
-#[derive(Debug, Component)]
+#[derive(Debug, Component, Default, Clone)]
 struct WorldModelCamera;
 
 /// Used implicitly by all entities without a `RenderLayers` component.
@@ -57,8 +59,29 @@ pub fn player_init() -> impl Scene {
         GravityScale(2.0)
         Children[
             Camera{is_active: true}
+            WorldModelCamera
             Camera3d
-            Transform::from_xyz(0.0, 5.0, 5.0).looking_at(Vector3::ZERO, Vector3::Y)
+            Projection::from(PerspectiveProjection {
+                fov: 90.0_f32.to_radians(),
+                ..default()
+            })
+            --
+            Camera3d
+            Camera {
+                order: 1,
+                ..default::<Camera>()
+            }
+            Projection::from(PerspectiveProjection {
+                fov: 70.0_f32.to_radians(),
+                ..default()
+            })
+            RenderLayers::layer(VIEW_MODEL_RENDER_LAYER)
+            --
+            Mesh3d(asset_value(Cuboid::new(0.1, 0.1, 0.5)))
+            MeshMaterial3d::<StandardMaterial>(asset_value(Color::from(tailwind::TEAL_200)))
+            Transform::from_xyz(0.2, -0.1, -0.25)
+            RenderLayers::layer(VIEW_MODEL_RENDER_LAYER)
+            NotShadowCaster
         ]
         PlayerChar
         Actions<PlayerChar> [
