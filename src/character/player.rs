@@ -1,6 +1,9 @@
+use std::f32::consts::FRAC_PI_2;
+
 use avian3d::{parry::math::Vector3, prelude::*};
 use bevy::{
-    camera::visibility::RenderLayers, color::palettes::tailwind, light::NotShadowCaster, prelude::*,
+    camera::visibility::RenderLayers, color::palettes::tailwind,
+    input::mouse::AccumulatedMouseMotion, light::NotShadowCaster, prelude::*,
 };
 
 use bevy_enhanced_input::prelude::*;
@@ -10,7 +13,7 @@ use bevy_enhanced_input::prelude::*;
 #[derive(Component, Default, Clone)]
 struct PlayerChar;
 
-#[derive(Debug, Component, Deref, DerefMut)]
+#[derive(Debug, Component, Deref, DerefMut, Clone)]
 struct CameraSensitivity(Vec2);
 
 impl Default for CameraSensitivity {
@@ -37,7 +40,7 @@ impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         app.add_input_context::<PlayerChar>();
         app.add_observer(player_move);
-        app.add_systems(Update, dampen_move);
+        app.add_systems(Update, (move_player_camera, dampen_move));
     }
 }
 
@@ -57,6 +60,7 @@ pub fn player_init() -> impl Scene {
         Friction::ZERO.with_combine_rule(CoefficientCombine::Min)
         Restitution::ZERO.with_combine_rule(CoefficientCombine::Min)
         GravityScale(2.0)
+        CameraSensitivity
         Children[
             Camera{is_active: true}
             WorldModelCamera
@@ -123,5 +127,27 @@ fn dampen_move(mut players: Query<&mut LinearVelocity, With<PlayerChar>>) {
     for mut linear_velocity in &mut players {
         linear_velocity.x *= 0.92;
         linear_velocity.z *= 0.92;
+    }
+}
+
+fn move_player_camera(
+    accumulated_mouse_motion: Res<AccumulatedMouseMotion>,
+    player: Single<(&mut Transform, &CameraSensitivity), With<PlayerChar>>,
+) {
+    let (mut transform, camera_sensitivity) = player.into_inner();
+
+    let delta = accumulated_mouse_motion.delta;
+
+    if delta != Vec2::ZERO {
+        let delta_yaw = -delta.x * camera_sensitivity.x;
+        let delta_pitch = -delta.y * camera_sensitivity.y;
+
+        let (yaw, pitch, roll) = transform.rotation.to_euler(EulerRot::YXZ);
+        let yaw = yaw + delta_yaw;
+
+        const PITCH_LIMIT: f32 = FRAC_PI_2 - 0.01;
+        let pitch = (pitch + delta_pitch).clamp(-PITCH_LIMIT, PITCH_LIMIT);
+
+        transform.rotation = Quat::from_euler(EulerRot::YXZ, yaw, pitch, roll);
     }
 }
