@@ -1,6 +1,6 @@
 use std::f32::consts::FRAC_PI_2;
 
-use avian3d::{parry::math::Vector3, prelude::*};
+use avian3d::prelude::*;
 use bevy::{
     camera::visibility::RenderLayers, color::palettes::tailwind,
     input::mouse::AccumulatedMouseMotion, light::NotShadowCaster, prelude::*,
@@ -28,11 +28,11 @@ struct WorldModelCamera;
 /// Used implicitly by all entities without a `RenderLayers` component.
 /// Our world model camera and all objects other than the player are on this layer.
 /// The light source belongs to both layers.
-const DEFAULT_RENDER_LAYER: usize = 0;
+pub const DEFAULT_RENDER_LAYER: usize = 0;
 
 /// Used by the view model camera and the player's arm.
 /// The light source belongs to both layers.
-const VIEW_MODEL_RENDER_LAYER: usize = 1;
+pub const VIEW_MODEL_RENDER_LAYER: usize = 1;
 
 pub struct PlayerPlugin;
 
@@ -61,6 +61,7 @@ pub fn player_init() -> impl Scene {
         Restitution::ZERO.with_combine_rule(CoefficientCombine::Min)
         GravityScale(2.0)
         CameraSensitivity
+        Visibility
         Children[
             Camera{is_active: true}
             WorldModelCamera
@@ -69,6 +70,7 @@ pub fn player_init() -> impl Scene {
                 fov: 90.0_f32.to_radians(),
                 ..default()
             })
+            RenderLayers::layer(DEFAULT_RENDER_LAYER)
             --
             Camera3d
             Camera {

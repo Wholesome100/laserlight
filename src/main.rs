@@ -5,10 +5,12 @@
 //! I like pancakes
 
 use avian3d::prelude::*;
+use bevy::camera::visibility::RenderLayers;
 use bevy::{camera_controller::free_camera::FreeCameraPlugin, prelude::*};
 use bevy_enhanced_input::prelude::*;
 
 use crate::character::player::player_init as make_player;
+use crate::character::player::{DEFAULT_RENDER_LAYER, VIEW_MODEL_RENDER_LAYER};
 
 pub mod character;
 
@@ -28,7 +30,7 @@ fn main() {
 
 /// set up a simple 3D scene
 fn scene() -> impl SceneList {
-    const STAGE_SHAPE: Cuboid = Cuboid::new(100., 1., 100.);
+    const STAGE_SHAPE: Cuboid = Cuboid::new(20., 1., 20.);
     bsn_list! {
         #TestStage
         Mesh3d(asset_value(STAGE_SHAPE))
@@ -40,8 +42,9 @@ fn scene() -> impl SceneList {
         @make_player()
         --
         PointLight {
-            shadow_maps_enabled: true,
+            shadow_maps_enabled: true
         }
         Transform::from_xyz(4.0, 8.0, 4.0)
+        RenderLayers::from_layers(&[DEFAULT_RENDER_LAYER, VIEW_MODEL_RENDER_LAYER])
     }
 }
