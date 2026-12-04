@@ -16,6 +16,9 @@ struct PlayerChar;
 #[derive(Debug, Component, Deref, DerefMut, Clone)]
 struct CameraSensitivity(Vec2);
 
+#[derive(Component, Debug, Clone, Default)]
+struct PlayerCamera;
+
 impl Default for CameraSensitivity {
     fn default() -> Self {
         Self(Vec2::new(0.003, 0.002))
@@ -40,7 +43,7 @@ impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         app.add_input_context::<PlayerChar>();
         app.add_observer(player_move);
-        app.add_systems(Update, (move_player_camera, dampen_move));
+        app.add_systems(Update, move_player_camera);
     }
 }
 
@@ -55,15 +58,17 @@ pub fn player_init() -> impl Scene {
         Mesh3d(asset_value(PLAYER_SHAPE))
         RigidBody::Dynamic
         Collider::from(PLAYER_SHAPE)
-        LockedAxes::ROTATION_LOCKED
+        LockedAxes::from_bits(0b010_101)
         Transform::from_xyz(0.0, 0.5, 0.0)
         Friction::ZERO.with_combine_rule(CoefficientCombine::Min)
         Restitution::ZERO.with_combine_rule(CoefficientCombine::Min)
         GravityScale(2.0)
+        LinearDamping(6.7)
         CameraSensitivity
         Visibility
         Children[
             Camera{is_active: true}
+            PlayerCamera
             WorldModelCamera
             Camera3d
             Projection::from(PerspectiveProjection {
@@ -73,6 +78,7 @@ pub fn player_init() -> impl Scene {
             RenderLayers::layer(DEFAULT_RENDER_LAYER)
             --
             Camera3d
+            PlayerCamera
             Camera {
                 order: 1,
                 ..default::<Camera>()
@@ -123,18 +129,9 @@ fn player_move(
     // cuber.translation = cuber.translation + moving.value;
 }
 
-/// There is a need for a function that does maintenance on velocity
-/// Examples include dampening and speed capping
-fn dampen_move(mut players: Query<&mut LinearVelocity, With<PlayerChar>>) {
-    for mut linear_velocity in &mut players {
-        linear_velocity.x *= 0.92;
-        linear_velocity.z *= 0.92;
-    }
-}
-
 fn move_player_camera(
     accumulated_mouse_motion: Res<AccumulatedMouseMotion>,
-    player: Single<(&mut Transform, &CameraSensitivity), With<PlayerChar>>,
+    player: Single<(&mut Transform, &CameraSensitivity), With<PlayerCamera>>,
 ) {
     let (mut transform, camera_sensitivity) = player.into_inner();
 
