@@ -45,6 +45,7 @@ fn scene() -> impl SceneList {
             shadow_maps_enabled: true
         }
         Transform::from_xyz(4.0, 8.0, 4.0)
+        // There is a known issue where PointLight does not respect RenderLayers
         RenderLayers::from_layers(&[DEFAULT_RENDER_LAYER, VIEW_MODEL_RENDER_LAYER])
     }
 }
